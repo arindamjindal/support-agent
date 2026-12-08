@@ -42,6 +42,17 @@ from approvals import (
     resolve_pending_approval,
 )
 
+def content_to_text(content) -> str:
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "".join(
+            p if isinstance(p, str) else (p.get("text") or "")
+            for p in content
+            if isinstance(p, (str, dict))
+        )
+    return ""
+
 app = FastAPI(title="Nimbus Gear Support Agent API")
 
 app.add_middleware(
@@ -154,9 +165,9 @@ def process_stream(stream_iter, customer_id: Optional[int] = None):
                         for call in m.tool_calls:
                             yield format_sse("tool_call", {"tool": call["name"], "args": call["args"]})
                     elif m.content:
-                        yield format_sse("final", {"content": m.content})
+                        yield format_sse("final", {"content": content_to_text(m.content)})
                 elif isinstance(m, ToolMessage):
-                    yield format_sse("tool_result", {"content": m.content})
+                    yield format_sse("tool_result", {"content": content_to_text(m.content)})
 
 
 # ---------------------------------------------------------------------------
@@ -223,9 +234,9 @@ def chat_history(customer_id: int = Depends(require_customer)):
     history = []
     for m in messages:
         if isinstance(m, HumanMessage):
-            history.append({"role": "customer", "content": m.content})
+            history.append({"role": "customer", "content": content_to_text(m.content)})
         elif isinstance(m, AIMessage) and m.content:
-            history.append({"role": "agent", "content": m.content})
+            history.append({"role": "agent", "content": content_to_text(m.content)})
     return {"messages": history}
 
 
@@ -258,7 +269,7 @@ def staff_decide(approval_id: int, decision: ApprovalDecision, staff_user: dict 
         for _node, output in chunk.items():
             for m in output.get("messages", []):
                 if isinstance(m, AIMessage) and m.content:
-                    agent_reply = m.content
+                    agent_reply = content_to_text(m.content)
 
     staff_record = get_user_by_id(staff_user["user_id"])
     resolve_pending_approval(approval_id, decision.approved, staff_record.email if staff_record else "staff")
