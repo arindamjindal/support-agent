@@ -77,11 +77,11 @@ export default function Login({ onAuth }) {
           {busy ? 'Please wait\u2026' : mode === 'login' ? 'Log in' : 'Create account'}
         </button>
 
-        {mode === 'login' && (
+        {/* {mode === 'login' && (
           <p className="auth__hint">
             Test account: any seeded customer&rsquo;s email &middot; password <code>nimbus123</code>
           </p>
-        )}
+        )} */}
       </form>
     </div>
   )

@@ -7,11 +7,13 @@ Re-running is safe -- schema.sql does DROP+CREATE on every run, so IDs
 always start fresh at 1 (customer_id=7 is always Ananya Iyer).
 """
 
+import os
 from pathlib import Path
+from dotenv import load_dotenv
 from connection import get_connection
 
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 SCHEMA_PATH = Path(__file__).parent / "schema.sql"
-
 
 def build_schema(conn):
     conn.execute(SCHEMA_PATH.read_text())
@@ -179,10 +181,14 @@ def seed(conn):
 
     # One staff account, role='staff', no customer_id -- same test
     # password as everyone else, for the same dev-convenience reason.
+    staff_password = os.environ.get("STAFF_PASSWORD")
+    if not staff_password:
+        raise SystemExit("Set STAFF_PASSWORD in backend/.env before seeding")
+    staff_hash = bcrypt.hashpw(staff_password.encode(), bcrypt.gensalt()).decode()
     cur.execute(
         "INSERT INTO users (customer_id, email, password_hash, role, created_at) "
         "VALUES (NULL, %s, %s, 'staff', %s)",
-        ("staff@nimbusgear.com", password_hash, "2026-01-01"),
+        ("staff@nimbusgear.com", staff_hash, "2026-01-01"),
     )
 
     conn.commit()
